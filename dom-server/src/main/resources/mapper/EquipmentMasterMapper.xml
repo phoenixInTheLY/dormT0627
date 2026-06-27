@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dorm.mapper.EquipmentMasterMapper">
+
+    <resultMap id="EMap" type="com.dorm.entity.EquipmentMaster">
+        <id property="equipmentId" column="equipment_id"/>
+        <result property="equipmentName" column="equipment_name"/>
+        <result property="equipmentType" column="equipment_type"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="selectAll" resultMap="EMap">
+        SELECT * FROM equipment_master WHERE is_deleted = 0 ORDER BY equipment_id
+    </select>
+
+    <select id="selectById" resultMap="EMap">
+        SELECT * FROM equipment_master WHERE equipment_id = #{equipmentId} AND is_deleted = 0
+    </select>
+
+    <insert id="insert">
+        INSERT INTO equipment_master (equipment_id, equipment_name, equipment_type, is_deleted, created_at, updated_at)
+        VALUES (#{equipmentId}, #{equipmentName}, #{equipmentType}, 0, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE equipment_master SET equipment_name = #{equipmentName}, equipment_type = #{equipmentType}, updated_at = NOW()
+        WHERE equipment_id = #{equipmentId} AND is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        UPDATE equipment_master SET is_deleted = 1, updated_at = NOW()
+        WHERE equipment_id = #{equipmentId} AND is_deleted = 0
+    </update>
+
+    <select id="selectMaxId" resultType="string">
+        SELECT MAX(equipment_id) FROM equipment_master
+    </select>
+
+    <select id="selectNameById" resultType="map">
+        SELECT equipment_name FROM equipment_master WHERE equipment_id = #{equipmentId}
+    </select>
+
+</mapper>

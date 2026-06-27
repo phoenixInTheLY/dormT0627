@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dorm.mapper.DormitoryMapper">
+
+    <resultMap id="DormitoryMap" type="com.dorm.entity.Dormitory">
+        <id property="dormitoryId" column="dormitory_id"/>
+        <result property="dormitoryName" column="dormitory_name"/>
+        <result property="address" column="address"/>
+        <result property="layout" column="layout"/>
+        <result property="dormitoryType" column="dormitory_type"/>
+        <result property="remarks" column="remarks"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="DormitoryMap">
+        SELECT * FROM dormitory
+        WHERE dormitory_id = #{dormitoryId} AND is_deleted = 0
+    </select>
+
+    <select id="selectAll" resultMap="DormitoryMap">
+        SELECT * FROM dormitory WHERE is_deleted = 0 ORDER BY dormitory_id
+    </select>
+
+    <select id="selectPage" resultMap="DormitoryMap">
+        SELECT * FROM dormitory WHERE is_deleted = 0
+        <if test="dormitoryId != null and dormitoryId != ''">AND dormitory_id LIKE CONCAT('%', #{dormitoryId}, '%')</if>
+        <if test="type != null and type != ''">AND dormitory_type = #{type}</if>
+        <if test="layout != null and layout != ''">AND layout LIKE CONCAT('%', #{layout}, '%')</if>
+        <if test="keyword != null and keyword != ''">
+            AND (dormitory_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR address LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="roomCount != null">
+            AND (SELECT COUNT(*) FROM room WHERE dormitory_id = dormitory.dormitory_id AND is_deleted = 0) = #{roomCount}
+        </if>
+        ORDER BY dormitory_id LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countFiltered" resultType="_long">
+        SELECT COUNT(*) FROM dormitory WHERE is_deleted = 0
+        <if test="dormitoryId != null and dormitoryId != ''">AND dormitory_id LIKE CONCAT('%', #{dormitoryId}, '%')</if>
+        <if test="type != null and type != ''">AND dormitory_type = #{type}</if>
+        <if test="layout != null and layout != ''">AND layout LIKE CONCAT('%', #{layout}, '%')</if>
+        <if test="keyword != null and keyword != ''">
+            AND (dormitory_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR address LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="roomCount != null">
+            AND (SELECT COUNT(*) FROM room WHERE dormitory_id = dormitory.dormitory_id AND is_deleted = 0) = #{roomCount}
+        </if>
+    </select>
+
+    <select id="selectByNameAndAddress" resultMap="DormitoryMap">
+        SELECT * FROM dormitory
+        WHERE dormitory_name = #{dormitoryName} AND address = #{address} AND is_deleted = 0
+        <if test="excludeId != null and excludeId != ''">AND dormitory_id != #{excludeId}</if>
+        LIMIT 1
+    </select>
+
+    <insert id="insert">
+        INSERT INTO dormitory (dormitory_id, dormitory_name, address, layout,
+                               dormitory_type, remarks, is_deleted, created_at, updated_at)
+        VALUES (#{dormitoryId}, #{dormitoryName}, #{address}, #{layout},
+                #{dormitoryType}, #{remarks}, 0, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE dormitory
+        SET dormitory_name = #{dormitoryName}, address = #{address},
+            layout = #{layout}, remarks = #{remarks}, updated_at = NOW()
+        WHERE dormitory_id = #{dormitoryId} AND is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        UPDATE dormitory SET is_deleted = 1, updated_at = NOW()
+        WHERE dormitory_id = #{dormitoryId} AND is_deleted = 0
+    </update>
+
+    <select id="countRooms" resultType="_int">
+        SELECT COUNT(*) FROM room WHERE dormitory_id = #{dormitoryId} AND is_deleted = 0
+    </select>
+
+    <select id="countVacancies" resultType="_int">
+        SELECT COUNT(*) FROM room r
+        WHERE r.dormitory_id = #{dormitoryId} AND r.is_deleted = 0
+          AND NOT EXISTS (
+              SELECT 1 FROM occupancy_history oh
+              WHERE oh.room_id = r.room_id AND oh.is_deleted = 0 AND oh.move_out_date IS NULL
+          )
+    </select>
+
+    <select id="selectMaxId" resultType="string">
+        SELECT MAX(dormitory_id) FROM dormitory
+    </select>
+
+</mapper>

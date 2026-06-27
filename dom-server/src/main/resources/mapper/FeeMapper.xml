@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dorm.mapper.FeeMapper">
+
+    <!-- 寮費一覧 -->
+    <select id="selectPage" resultType="map">
+        SELECT
+            f.fee_id            AS feeId,
+            f.employee_id       AS employeeId,
+            e.employee_name     AS employeeName,
+            f.target_ym         AS targetYearMonth,
+            d.dormitory_name    AS dormitoryName,
+            r.room_name         AS roomName,
+            f.area_sqm          AS areaSqm,
+            f.stay_days         AS stayDays,
+            f.unit_price        AS unitPrice,
+            f.calculated_amount AS calculatedAmount,
+            f.status            AS status,
+            CASE f.status WHEN 'DRAFT' THEN '草稿' WHEN 'CONFIRMED' THEN '確定' ELSE f.status END AS statusLabel,
+            DATE_FORMAT(f.created_at, '%Y-%m-%d %H:%i:%s') AS createdAt
+        FROM fee f
+        JOIN employee e  ON e.employee_id = f.employee_id
+        JOIN dormitory d ON d.dormitory_id = (
+            SELECT oh.dormitory_id FROM occupancy_history oh
+            WHERE oh.occupancy_id = f.occupancy_id
+        )
+        JOIN room r ON r.room_id = (
+            SELECT oh.room_id FROM occupancy_history oh
+            WHERE oh.occupancy_id = f.occupancy_id
+        )
+        WHERE f.is_deleted = 0
+        <if test="targetYm != null and targetYm != ''">
+            AND f.target_ym = #{targetYm}
+        </if>
+        <if test="employeeId != null and employeeId != ''">
+            AND f.employee_id LIKE CONCAT('%', #{employeeId}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND f.status = #{status}
+        </if>
+        ORDER BY f.target_ym DESC, f.fee_id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countFiltered" resultType="_long">
+        SELECT COUNT(*) FROM fee f WHERE f.is_deleted = 0
+        <if test="targetYm != null and targetYm != ''">
+            AND f.target_ym = #{targetYm}
+        </if>
+        <if test="employeeId != null and employeeId != ''">
+            AND f.employee_id LIKE CONCAT('%', #{employeeId}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND f.status = #{status}
+        </if>
+    </select>
+
+    <!-- 寮費詳細 -->
+    <select id="selectById" resultType="map">
+        SELECT
+            f.fee_id            AS feeId,
+            f.employee_id       AS employeeId,
+            e.employee_name     AS employeeName,
+            f.target_ym         AS targetYearMonth,
+            d.dormitory_id      AS dormitoryId,
+            d.dormitory_name    AS dormitoryName,
+            r.room_id           AS roomId,
+            r.room_name         AS roomName,
+            f.area_sqm          AS areaSqm,
+            f.stay_days         AS stayDays,
+            f.unit_price        AS unitPrice,
+            f.calculated_amount AS calculatedAmount,
+            f.status            AS status,
+            CASE f.status WHEN 'DRAFT' THEN '草稿' WHEN 'CONFIRMED' THEN '確定' ELSE f.status END AS statusLabel,
+            DATE_FORMAT(f.created_at, '%Y-%m-%d %H:%i:%s') AS createdAt,
+            CASE WHEN f.status = 'CONFIRMED' THEN DATE_FORMAT(f.updated_at, '%Y-%m-%d %H:%i:%s') END AS confirmedAt
+        FROM fee f
+        JOIN employee e  ON e.employee_id = f.employee_id
+        JOIN occupancy_history oh ON oh.occupancy_id = f.occupancy_id
+        JOIN dormitory d ON d.dormitory_id = oh.dormitory_id
+        JOIN room r ON r.room_id = oh.room_id
+        WHERE f.fee_id = #{feeId} AND f.is_deleted = 0
+    </select>
+
+    <select id="countByTargetYm" resultType="_int">
+        SELECT COUNT(*) FROM fee WHERE target_ym = #{targetYm} AND is_deleted = 0
+    </select>
+
+    <!-- 当月入居中の社員一覧 -->
+    <select id="selectActiveOccupants" resultType="map">
+        SELECT
+            oh.occupancy_id     AS occupancyId,
+            oh.employee_id      AS employeeId,
+            oh.dormitory_id     AS dormitoryId,
+            oh.room_id          AS roomId,
+            r.area_sqm          AS areaSqm,
+            oh.move_in_date     AS moveInDate,
+            oh.move_out_date    AS moveOutDate
+        FROM occupancy_history oh
+        JOIN room r ON r.room_id = oh.room_id
+        WHERE oh.is_deleted = 0
+          AND oh.move_in_date &lt;= CONCAT(#{targetYm}, '01')
+          AND (oh.move_out_date IS NULL OR oh.move_out_date &gt;= CONCAT(#{targetYm}, '01'))
+        ORDER BY oh.employee_id
+    </select>
+
+    <insert id="insert">
+        INSERT INTO fee (fee_id, employee_id, occupancy_id, target_ym,
+                         calculated_amount, area_sqm, stay_days, unit_price,
+                         status, is_deleted, created_at, updated_at)
+        VALUES (#{feeId}, #{employeeId}, #{occupancyId}, #{targetYm},
+                #{calculatedAmount}, #{areaSqm}, #{stayDays}, #{unitPrice},
+                'DRAFT', 0, NOW(), NOW())
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE fee SET status = #{status}, updated_at = NOW()
+        WHERE fee_id = #{feeId} AND is_deleted = 0
+    </update>
+
+    <select id="selectByEmployeeId" resultType="map">
+        SELECT
+            f.fee_id            AS feeId,
+            f.target_ym         AS targetYearMonth,
+            d.dormitory_name    AS dormitoryName,
+            r.room_name         AS roomName,
+            f.area_sqm          AS areaSqm,
+            f.stay_days         AS stayDays,
+            f.calculated_amount AS calculatedAmount,
+            f.status            AS status,
+            CASE f.status WHEN 'DRAFT' THEN '草稿' WHEN 'CONFIRMED' THEN '確定' ELSE f.status END AS statusLabel
+        FROM fee f
+        JOIN occupancy_history oh ON oh.occupancy_id = f.occupancy_id
+        JOIN dormitory d ON d.dormitory_id = oh.dormitory_id
+        JOIN room r ON r.room_id = oh.room_id
+        WHERE f.employee_id = #{employeeId} AND f.is_deleted = 0
+        ORDER BY f.target_ym DESC
+    </select>
+
+    <select id="selectAll" resultType="map">
+        SELECT
+            f.fee_id            AS feeId,
+            e.employee_name     AS employeeName,
+            f.target_ym         AS targetYearMonth,
+            d.dormitory_name    AS dormitoryName,
+            r.room_name         AS roomName,
+            f.area_sqm          AS areaSqm,
+            f.stay_days         AS stayDays,
+            f.calculated_amount AS calculatedAmount,
+            CASE f.status WHEN 'DRAFT' THEN '草稿' WHEN 'CONFIRMED' THEN '確定' ELSE f.status END AS statusLabel
+        FROM fee f
+        JOIN employee e ON e.employee_id = f.employee_id
+        JOIN occupancy_history oh ON oh.occupancy_id = f.occupancy_id
+        JOIN dormitory d ON d.dormitory_id = oh.dormitory_id
+        JOIN room r ON r.room_id = oh.room_id
+        WHERE f.is_deleted = 0
+        <if test="targetYm != null and targetYm != ''">
+            AND f.target_ym = #{targetYm}
+        </if>
+        <if test="employeeId != null and employeeId != ''">
+            AND f.employee_id LIKE CONCAT('%', #{employeeId}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND f.status = #{status}
+        </if>
+        ORDER BY f.target_ym DESC
+    </select>
+
+</mapper>

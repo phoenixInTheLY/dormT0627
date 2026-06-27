@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dorm.mapper.RoomMapper">
+
+    <resultMap id="RoomMap" type="com.dorm.entity.Room">
+        <id property="roomId" column="room_id"/>
+        <result property="dormitoryId" column="dormitory_id"/>
+        <result property="roomName" column="room_name"/>
+        <result property="areaSqm" column="area_sqm"/>
+        <result property="capacity" column="capacity"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 指定寮の部屋一覧 -->
+    <select id="selectByDormitoryId" resultMap="RoomMap">
+        SELECT room_id, dormitory_id, room_name, area_sqm, capacity,
+               is_deleted, created_at, updated_at
+        FROM room
+        WHERE dormitory_id = #{dormitoryId}
+          AND is_deleted = 0
+        ORDER BY room_name ASC
+    </select>
+
+    <!-- 部屋IDで検索 -->
+    <select id="selectById" resultMap="RoomMap">
+        SELECT room_id, dormitory_id, room_name, area_sqm, capacity,
+               is_deleted, created_at, updated_at
+        FROM room
+        WHERE room_id = #{roomId}
+          AND is_deleted = 0
+    </select>
+
+    <!-- 同一寮内の名称重複チェック -->
+    <select id="selectByDormitoryAndName" resultMap="RoomMap">
+        SELECT room_id, dormitory_id, room_name, area_sqm, capacity,
+               is_deleted, created_at, updated_at
+        FROM room
+        WHERE dormitory_id = #{dormitoryId}
+          AND room_name = #{roomName}
+          AND is_deleted = 0
+        <if test="excludeRoomId != null and excludeRoomId != ''">
+          AND room_id != #{excludeRoomId}
+        </if>
+        LIMIT 1
+    </select>
+
+    <!-- 部屋IDの存在チェック（論理削除含む） -->
+    <select id="selectByRoomIdAny" resultMap="RoomMap">
+        SELECT room_id, dormitory_id, room_name, area_sqm, capacity,
+               is_deleted, created_at, updated_at
+        FROM room
+        WHERE room_id = #{roomId}
+        LIMIT 1
+    </select>
+
+    <!-- 新規登録 -->
+    <insert id="insert">
+        INSERT INTO room (room_id, dormitory_id, room_name, area_sqm, capacity,
+                          is_deleted, created_at, updated_at)
+        VALUES (#{roomId}, #{dormitoryId}, #{roomName}, #{areaSqm}, #{capacity},
+                0, NOW(), NOW())
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update">
+        UPDATE room
+        SET room_name = #{roomName},
+            area_sqm = #{areaSqm},
+            capacity = #{capacity},
+            updated_at = NOW()
+        WHERE room_id = #{roomId}
+          AND is_deleted = 0
+    </update>
+
+    <!-- 論理削除 -->
+    <update id="deleteById">
+        UPDATE room
+        SET is_deleted = 1, updated_at = NOW()
+        WHERE room_id = #{roomId}
+          AND is_deleted = 0
+    </update>
+
+    <!-- 部屋の入居履歴件数 -->
+    <select id="countOccupancyHistory" resultType="_int">
+        SELECT COUNT(*)
+        FROM occupancy_history
+        WHERE room_id = #{roomId}
+          AND is_deleted = 0
+    </select>
+
+    <!-- ===== クロステーブルクエリ（SqlSession 経由で使用） ===== -->
+
+    <!-- 指定寮の現在の入居者一覧（listByDormitory用） -->
+    <select id="selectCurrentOccupancies" resultType="map">
+        SELECT oh.room_id, oh.employee_id, e.employee_name, oh.move_in_date
+        FROM occupancy_history oh
+        JOIN employee e ON oh.employee_id = e.employee_id AND e.is_deleted = 0
+        WHERE oh.dormitory_id = #{dormitoryId}
+          AND oh.is_deleted = 0
+          AND oh.move_out_date IS NULL
+    </select>
+
+    <!-- 指定部屋の現在の入居者（getById用） -->
+    <select id="selectCurrentOccupant" resultType="map">
+        SELECT oh.employee_id, e.employee_name, oh.move_in_date
+        FROM occupancy_history oh
+        JOIN employee e ON oh.employee_id = e.employee_id AND e.is_deleted = 0
+        WHERE oh.room_id = #{roomId}
+          AND oh.is_deleted = 0
+          AND oh.move_out_date IS NULL
+        LIMIT 1
+    </select>
+
+    <!-- 部屋の入居履歴一覧 -->
+    <select id="selectOccupancyHistoryByRoom" resultType="map">
+        SELECT oh.occupancy_id, oh.employee_id, e.employee_name,
+               oh.move_in_date, oh.move_out_date, oh.move_out_reason
+        FROM occupancy_history oh
+        JOIN employee e ON oh.employee_id = e.employee_id
+        WHERE oh.room_id = #{roomId}
+          AND oh.is_deleted = 0
+        ORDER BY oh.move_in_date DESC
+    </select>
+
+    <!-- 最大部屋ID取得（ID生成用） -->
+    <select id="selectMaxRoomId" resultType="string">
+        SELECT MAX(room_id) FROM room
+    </select>
+
+</mapper>

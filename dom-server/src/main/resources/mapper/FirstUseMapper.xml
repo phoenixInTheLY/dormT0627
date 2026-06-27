@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dorm.mapper.FirstUseMapper">
+
+    <!-- 初回利用日一覧 -->
+    <select id="selectPage" resultType="map">
+        SELECT
+            e.employee_id   AS employeeId,
+            e.employee_name AS employeeName,
+            e.employee_type AS employeeType,
+            CASE e.employee_type
+                WHEN 'JP_REGULAR'  THEN '日本正社員'
+                WHEN 'JP_CONTRACT' THEN '日本契約社員'
+                WHEN 'CN_BUSINESS' THEN '中国出張社員'
+                ELSE e.employee_type
+            END AS employeeTypeLabel,
+            DATE_FORMAT(fu.first_use_date, '%Y-%m-%d') AS firstUseDate,
+            DATEDIFF(CURDATE(), fu.first_use_date)     AS totalUseDays,
+            CASE WHEN DATEDIFF(CURDATE(), fu.first_use_date) >= 1095 THEN TRUE ELSE FALSE END AS warningFlag,
+            CASE WHEN cur_occ.occupancy_id IS NOT NULL THEN '入居中' ELSE '退寮済' END AS currentStatus,
+            cur_d.dormitory_name AS currentDormitory,
+            cur_r.room_name      AS currentRoom
+        FROM (
+            SELECT employee_id, MIN(move_in_date) AS first_use_date
+            FROM occupancy_history
+            WHERE is_deleted = 0
+            GROUP BY employee_id
+        ) fu
+        JOIN employee e ON e.employee_id = fu.employee_id
+        LEFT JOIN occupancy_history cur_occ
+            ON cur_occ.employee_id = e.employee_id
+            AND cur_occ.is_deleted = 0
+            AND cur_occ.move_out_date IS NULL
+        LEFT JOIN dormitory cur_d ON cur_d.dormitory_id = cur_occ.dormitory_id
+        LEFT JOIN room cur_r ON cur_r.room_id = cur_occ.room_id
+        WHERE e.is_deleted = 0
+          AND e.employee_type IN ('JP_REGULAR', 'JP_CONTRACT')
+        <if test="keyword != null and keyword != ''">
+            AND (e.employee_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR e.employee_id   LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="warningFlag == true">
+            AND DATEDIFF(CURDATE(), fu.first_use_date) >= 1095
+        </if>
+        ORDER BY fu.first_use_date ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countFiltered" resultType="_long">
+        SELECT COUNT(*)
+        FROM (
+            SELECT employee_id, MIN(move_in_date) AS first_use_date
+            FROM occupancy_history WHERE is_deleted = 0
+            GROUP BY employee_id
+        ) fu
+        JOIN employee e ON e.employee_id = fu.employee_id
+        WHERE e.is_deleted = 0
+          AND e.employee_type IN ('JP_REGULAR', 'JP_CONTRACT')
+        <if test="keyword != null and keyword != ''">
+            AND (e.employee_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR e.employee_id   LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="warningFlag == true">
+            AND DATEDIFF(CURDATE(), fu.first_use_date) >= 1095
+        </if>
+    </select>
+
+    <!-- 社員初回利用日詳細 -->
+    <select id="selectByEmployeeId" resultType="map">
+        SELECT
+            e.employee_id   AS employeeId,
+            e.employee_name AS employeeName,
+            e.employee_type AS employeeType,
+            CASE e.employee_type
+                WHEN 'JP_REGULAR'  THEN '日本正社員'
+                WHEN 'JP_CONTRACT' THEN '日本契約社員'
+                WHEN 'CN_BUSINESS' THEN '中国出張社員'
+                ELSE e.employee_type
+            END AS employeeTypeLabel,
+            DATE_FORMAT(fu.first_use_date, '%Y-%m-%d') AS firstUseDate,
+            DATEDIFF(CURDATE(), fu.first_use_date)     AS totalUseDays,
+            CASE WHEN DATEDIFF(CURDATE(), fu.first_use_date) >= 1095 THEN TRUE ELSE FALSE END AS warningFlag,
+            CASE WHEN cur_occ.occupancy_id IS NOT NULL THEN '入居中' ELSE '退寮済' END AS currentStatus,
+            cur_d.dormitory_name AS currentDormitory,
+            cur_r.room_name      AS currentRoom
+        FROM (
+            SELECT employee_id, MIN(move_in_date) AS first_use_date
+            FROM occupancy_history WHERE is_deleted = 0
+            GROUP BY employee_id
+        ) fu
+        JOIN employee e ON e.employee_id = fu.employee_id
+        LEFT JOIN occupancy_history cur_occ
+            ON cur_occ.employee_id = e.employee_id
+            AND cur_occ.is_deleted = 0
+            AND cur_occ.move_out_date IS NULL
+        LEFT JOIN dormitory cur_d ON cur_d.dormitory_id = cur_occ.dormitory_id
+        LEFT JOIN room cur_r ON cur_r.room_id = cur_occ.room_id
+        WHERE e.employee_id = #{employeeId} AND e.is_deleted = 0
+    </select>
+
+    <!-- 長期利用者一覧 -->
+    <select id="selectLongTerm" resultType="map">
+        SELECT
+            e.employee_id   AS employeeId,
+            e.employee_name AS employeeName,
+            e.employee_type AS employeeType,
+            CASE e.employee_type
+                WHEN 'JP_REGULAR'  THEN '日本正社員'
+                WHEN 'JP_CONTRACT' THEN '日本契約社員'
+                WHEN 'CN_BUSINESS' THEN '中国出張社員'
+                ELSE e.employee_type
+            END AS employeeTypeLabel,
+            DATE_FORMAT(fu.first_use_date, '%Y-%m-%d') AS firstUseDate,
+            DATEDIFF(CURDATE(), fu.first_use_date)     AS totalUseDays,
+            CASE WHEN cur_occ.occupancy_id IS NOT NULL THEN '入居中' ELSE '退寮済' END AS currentStatus,
+            cur_d.dormitory_name AS currentDormitory,
+            cur_r.room_name      AS currentRoom
+        FROM (
+            SELECT employee_id, MIN(move_in_date) AS first_use_date
+            FROM occupancy_history WHERE is_deleted = 0
+            GROUP BY employee_id
+        ) fu
+        JOIN employee e ON e.employee_id = fu.employee_id
+        LEFT JOIN occupancy_history cur_occ
+            ON cur_occ.employee_id = e.employee_id
+            AND cur_occ.is_deleted = 0
+            AND cur_occ.move_out_date IS NULL
+        LEFT JOIN dormitory cur_d ON cur_d.dormitory_id = cur_occ.dormitory_id
+        LEFT JOIN room cur_r ON cur_r.room_id = cur_occ.room_id
+        WHERE e.is_deleted = 0
+          AND e.employee_type IN ('JP_REGULAR', 'JP_CONTRACT')
+          AND DATEDIFF(CURDATE(), fu.first_use_date) >= #{minDays}
+        ORDER BY fu.first_use_date ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countLongTerm" resultType="_long">
+        SELECT COUNT(*)
+        FROM (
+            SELECT employee_id, MIN(move_in_date) AS first_use_date
+            FROM occupancy_history WHERE is_deleted = 0
+            GROUP BY employee_id
+        ) fu
+        JOIN employee e ON e.employee_id = fu.employee_id
+        WHERE e.is_deleted = 0
+          AND e.employee_type IN ('JP_REGULAR', 'JP_CONTRACT')
+          AND DATEDIFF(CURDATE(), fu.first_use_date) >= #{minDays}
+    </select>
+
+    <select id="selectLongTermAll" resultType="map">
+        SELECT
+            e.employee_id   AS employeeId,
+            e.employee_name AS employeeName,
+            e.employee_type AS employeeType,
+            CASE e.employee_type
+                WHEN 'JP_REGULAR'  THEN '日本正社員'
+                WHEN 'JP_CONTRACT' THEN '日本契約社員'
+                WHEN 'CN_BUSINESS' THEN '中国出張社員'
+                ELSE e.employee_type
+            END AS employeeTypeLabel,
+            DATE_FORMAT(fu.first_use_date, '%Y-%m-%d') AS firstUseDate,
+            DATEDIFF(CURDATE(), fu.first_use_date)     AS totalUseDays,
+            CASE WHEN cur_occ.occupancy_id IS NOT NULL THEN '入居中' ELSE '退寮済' END AS currentStatus,
+            cur_d.dormitory_name AS currentDormitory,
+            cur_r.room_name      AS currentRoom
+        FROM (
+            SELECT employee_id, MIN(move_in_date) AS first_use_date
+            FROM occupancy_history WHERE is_deleted = 0
+            GROUP BY employee_id
+        ) fu
+        JOIN employee e ON e.employee_id = fu.employee_id
+        LEFT JOIN occupancy_history cur_occ
+            ON cur_occ.employee_id = e.employee_id
+            AND cur_occ.is_deleted = 0
+            AND cur_occ.move_out_date IS NULL
+        LEFT JOIN dormitory cur_d ON cur_d.dormitory_id = cur_occ.dormitory_id
+        LEFT JOIN room cur_r ON cur_r.room_id = cur_occ.room_id
+        WHERE e.is_deleted = 0
+          AND e.employee_type IN ('JP_REGULAR', 'JP_CONTRACT')
+          AND DATEDIFF(CURDATE(), fu.first_use_date) >= #{minDays}
+        ORDER BY fu.first_use_date ASC
+    </select>
+
+</mapper>

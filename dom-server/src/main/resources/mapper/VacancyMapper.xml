@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dorm.mapper.VacancyMapper">
+
+    <resultMap id="DormitoryMap" type="com.dorm.entity.Dormitory">
+        <id property="dormitoryId" column="dormitory_id"/>
+        <result property="dormitoryName" column="dormitory_name"/>
+        <result property="address" column="address"/>
+        <result property="layout" column="layout"/>
+        <result property="dormitoryType" column="dormitory_type"/>
+        <result property="remarks" column="remarks"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="RoomMap" type="com.dorm.entity.Room">
+        <id property="roomId" column="room_id"/>
+        <result property="dormitoryId" column="dormitory_id"/>
+        <result property="roomName" column="room_name"/>
+        <result property="areaSqm" column="area_sqm"/>
+        <result property="capacity" column="capacity"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="selectDormitories" resultMap="DormitoryMap">
+        SELECT * FROM dormitory WHERE is_deleted = 0
+        <if test="gender != null and gender != ''">
+            AND dormitory_type = #{gender}
+        </if>
+        <if test="area != null and area != ''">
+            <choose>
+                <when test="area == 'TOKYO'">AND address LIKE '%東京%'</when>
+                <when test="area == 'OSAKA'">AND address LIKE '%大阪%'</when>
+                <otherwise>AND address LIKE CONCAT('%', #{area}, '%')</otherwise>
+            </choose>
+        </if>
+        ORDER BY dormitory_id
+    </select>
+
+    <select id="selectRoomsByDormitory" resultMap="RoomMap">
+        SELECT * FROM room
+        WHERE dormitory_id = #{dormitoryId} AND is_deleted = 0
+        ORDER BY room_id
+    </select>
+
+    <select id="selectCurrentOccupant" resultType="map">
+        SELECT
+            e.employee_name AS employeeName,
+            e.employee_id   AS employeeId,
+            DATE_FORMAT(oh.move_in_date, '%Y-%m-%d') AS moveInDate
+        FROM occupancy_history oh
+        JOIN employee e ON e.employee_id = oh.employee_id
+        WHERE oh.room_id = #{roomId}
+          AND oh.is_deleted = 0
+          AND oh.move_out_date IS NULL
+        LIMIT 1
+    </select>
+
+    <select id="countTotalVacancies" resultType="_int">
+        SELECT COUNT(*)
+        FROM room r
+        WHERE r.is_deleted = 0
+          AND NOT EXISTS (
+              SELECT 1 FROM occupancy_history oh
+              WHERE oh.room_id = r.room_id
+                AND oh.is_deleted = 0
+                AND oh.move_out_date IS NULL
+          )
+    </select>
+
+    <select id="countVacanciesByType" resultType="_int">
+        SELECT COUNT(*)
+        FROM room r
+        JOIN dormitory d ON d.dormitory_id = r.dormitory_id
+        WHERE r.is_deleted = 0 AND d.is_deleted = 0
+          AND d.dormitory_type = #{dormitoryType}
+          AND NOT EXISTS (
+              SELECT 1 FROM occupancy_history oh
+              WHERE oh.room_id = r.room_id
+                AND oh.is_deleted = 0
+                AND oh.move_out_date IS NULL
+          )
+    </select>
+
+    <select id="countTotalRoomsInAll" resultType="_int">
+        SELECT COUNT(*) FROM room WHERE is_deleted = 0
+    </select>
+
+    <select id="countRoomsByType" resultType="_int">
+        SELECT COUNT(*) FROM room r
+        JOIN dormitory d ON d.dormitory_id = r.dormitory_id
+        WHERE r.is_deleted = 0 AND d.is_deleted = 0 AND d.dormitory_type = #{dormitoryType}
+    </select>
+
+</mapper>

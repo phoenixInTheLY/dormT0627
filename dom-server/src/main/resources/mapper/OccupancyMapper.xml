@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dorm.mapper.OccupancyMapper">
+
+    <select id="selectPage" resultType="map">
+        SELECT
+            oh.occupancy_id   AS occupancyId,
+            oh.employee_id    AS employeeId,
+            e.employee_name   AS employeeName,
+            oh.dormitory_id   AS dormitoryId,
+            d.dormitory_name  AS dormitoryName,
+            oh.room_id        AS roomId,
+            r.room_name       AS roomName,
+            DATE_FORMAT(oh.move_in_date, '%Y-%m-%d')  AS moveInDate,
+            DATE_FORMAT(oh.move_out_date, '%Y-%m-%d') AS moveOutDate,
+            oh.move_out_reason AS moveOutReason,
+            DATE_FORMAT(oh.created_at, '%Y-%m-%d %H:%i:%s') AS createdAt
+        FROM occupancy_history oh
+        JOIN employee e   ON e.employee_id   = oh.employee_id
+        JOIN dormitory d  ON d.dormitory_id  = oh.dormitory_id
+        JOIN room r       ON r.room_id       = oh.room_id
+        WHERE oh.is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (e.employee_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR e.employee_id LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status == 'ACTIVE'">
+            AND oh.move_out_date IS NULL
+        </if>
+        <if test="status == 'COMPLETED'">
+            AND oh.move_out_date IS NOT NULL
+        </if>
+        ORDER BY oh.move_in_date DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countFiltered" resultType="_long">
+        SELECT COUNT(*)
+        FROM occupancy_history oh
+        JOIN employee e ON e.employee_id = oh.employee_id
+        WHERE oh.is_deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (e.employee_name LIKE CONCAT('%', #{keyword}, '%')
+                 OR e.employee_id LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status == 'ACTIVE'">
+            AND oh.move_out_date IS NULL
+        </if>
+        <if test="status == 'COMPLETED'">
+            AND oh.move_out_date IS NOT NULL
+        </if>
+    </select>
+
+    <select id="selectById" resultType="map">
+        SELECT
+            oh.occupancy_id   AS occupancyId,
+            oh.employee_id    AS employeeId,
+            e.employee_name   AS employeeName,
+            oh.dormitory_id   AS dormitoryId,
+            d.dormitory_name  AS dormitoryName,
+            oh.room_id        AS roomId,
+            r.room_name       AS roomName,
+            DATE_FORMAT(oh.move_in_date, '%Y-%m-%d')  AS moveInDate,
+            DATE_FORMAT(oh.move_out_date, '%Y-%m-%d') AS moveOutDate,
+            oh.move_out_reason AS moveOutReason,
+            DATE_FORMAT(oh.created_at, '%Y-%m-%d %H:%i:%s') AS createdAt
+        FROM occupancy_history oh
+        JOIN employee e   ON e.employee_id   = oh.employee_id
+        JOIN dormitory d  ON d.dormitory_id  = oh.dormitory_id
+        JOIN room r       ON r.room_id       = oh.room_id
+        WHERE oh.occupancy_id = #{occupancyId} AND oh.is_deleted = 0
+    </select>
+
+    <insert id="insert">
+        INSERT INTO occupancy_history
+            (occupancy_id, employee_id, dormitory_id, room_id,
+             move_in_date, first_use_date, is_deleted, created_at, updated_at)
+        VALUES
+            (#{occupancyId}, #{employeeId}, #{dormitoryId}, #{roomId},
+             #{moveInDate}, #{firstUseDate}, 0, NOW(), NOW())
+    </insert>
+
+    <update id="updateMoveOut">
+        UPDATE occupancy_history
+        SET move_out_date = #{moveOutDate},
+            move_out_reason = #{moveOutReason},
+            updated_at = NOW()
+        WHERE occupancy_id = #{occupancyId} AND is_deleted = 0
+    </update>
+
+    <select id="checkRoomOccupied" resultType="map">
+        SELECT occupancy_id AS occupancyId, employee_id AS employeeId
+        FROM occupancy_history
+        WHERE room_id = #{roomId} AND is_deleted = 0 AND move_out_date IS NULL
+        LIMIT 1
+    </select>
+
+    <select id="checkEmployeeOccupied" resultType="map">
+        SELECT occupancy_id AS occupancyId, dormitory_id AS dormitoryId, room_id AS roomId
+        FROM occupancy_history
+        WHERE employee_id = #{employeeId} AND is_deleted = 0 AND move_out_date IS NULL
+        LIMIT 1
+    </select>
+
+    <select id="checkGenderMatch" resultType="string">
+        SELECT d.dormitory_type
+        FROM employee e
+        JOIN dormitory d ON 1=1
+        WHERE e.employee_id = #{employeeId}
+        LIMIT 1
+    </select>
+
+    <select id="checkFirstUse" resultType="string">
+        SELECT DATE_FORMAT(MIN(move_in_date), '%Y-%m-%d')
+        FROM occupancy_history
+        WHERE employee_id = #{employeeId} AND is_deleted = 0
+    </select>
+
+</mapper>

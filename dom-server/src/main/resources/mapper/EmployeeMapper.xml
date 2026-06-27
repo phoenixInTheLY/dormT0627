@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dorm.mapper.EmployeeMapper">
+
+    <!-- 結果マップ：Employee + occupancyサブクエリ -->
+    <resultMap id="EmployeeWithStatusMap" type="com.dorm.entity.Employee">
+        <id property="employeeId" column="employee_id"/>
+        <result property="employeeName" column="employee_name"/>
+        <result property="employeeType" column="employee_type"/>
+        <result property="gender" column="gender"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- ページング検索 -->
+    <select id="selectPage" resultMap="EmployeeWithStatusMap">
+        SELECT e.employee_id, e.employee_name, e.employee_type, e.gender,
+               e.is_deleted, e.created_at, e.updated_at
+        FROM employee e
+        WHERE e.is_deleted = 0
+        <if test="employeeType != null and employeeType != ''">
+            AND e.employee_type = #{employeeType}
+        </if>
+        <if test="gender != null and gender != ''">
+            AND e.gender = #{gender}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (e.employee_id LIKE CONCAT('%', #{keyword}, '%')
+                 OR e.employee_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY e.employee_id ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 総件数 -->
+    <select id="countFiltered" resultType="long">
+        SELECT COUNT(*)
+        FROM employee e
+        WHERE e.is_deleted = 0
+        <if test="employeeType != null and employeeType != ''">
+            AND e.employee_type = #{employeeType}
+        </if>
+        <if test="gender != null and gender != ''">
+            AND e.gender = #{gender}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (e.employee_id LIKE CONCAT('%', #{keyword}, '%')
+                 OR e.employee_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </select>
+
+    <!-- 社員IDで検索 -->
+    <select id="selectById" resultMap="EmployeeWithStatusMap">
+        SELECT e.employee_id, e.employee_name, e.employee_type, e.gender,
+               e.is_deleted, e.created_at, e.updated_at
+        FROM employee e
+        WHERE e.employee_id = #{employeeId}
+          AND e.is_deleted = 0
+    </select>
+
+    <!-- 社員IDの存在チェック（論理削除含む） -->
+    <select id="countByEmployeeId" resultType="int">
+        SELECT COUNT(*)
+        FROM employee
+        WHERE employee_id = #{employeeId}
+    </select>
+
+    <!-- 新規登録 -->
+    <insert id="insert">
+        INSERT INTO employee (employee_id, employee_name, employee_type, gender,
+                              is_deleted, created_at, updated_at)
+        VALUES (#{employeeId}, #{employeeName}, #{employeeType}, #{gender},
+                0, NOW(), NOW())
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update">
+        UPDATE employee
+        SET employee_name = #{employeeName},
+            employee_type = #{employeeType},
+            gender = #{gender},
+            updated_at = NOW()
+        WHERE employee_id = #{employeeId}
+          AND is_deleted = 0
+    </update>
+
+    <!-- 論理削除 -->
+    <update id="deleteById">
+        UPDATE employee
+        SET is_deleted = 1, updated_at = NOW()
+        WHERE employee_id = #{employeeId}
+          AND is_deleted = 0
+    </update>
+
+    <!-- 高速検索（入居登録用） -->
+    <select id="searchByKeyword" resultMap="EmployeeWithStatusMap">
+        SELECT e.employee_id, e.employee_name, e.employee_type, e.gender,
+               e.is_deleted, e.created_at, e.updated_at
+        FROM employee e
+        WHERE e.is_deleted = 0
+          AND (e.employee_id LIKE CONCAT('%', #{keyword}, '%')
+               OR e.employee_name LIKE CONCAT('%', #{keyword}, '%'))
+        ORDER BY e.employee_id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 削除済み社員一覧 -->
+    <select id="selectDeleted" resultMap="EmployeeWithStatusMap">
+        SELECT e.employee_id, e.employee_name, e.employee_type, e.gender,
+               e.is_deleted, e.created_at, e.updated_at
+        FROM employee e
+        WHERE e.is_deleted = 1
+        ORDER BY e.updated_at DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 削除済み社員の総件数 -->
+    <select id="countDeleted" resultType="long">
+        SELECT COUNT(*)
+        FROM employee
+        WHERE is_deleted = 1
+    </select>
+
+    <!-- 社員を復元 -->
+    <update id="restoreById">
+        UPDATE employee
+        SET is_deleted = 0, updated_at = NOW()
+        WHERE employee_id = #{employeeId}
+          AND is_deleted = 1
+    </update>
+
+</mapper>

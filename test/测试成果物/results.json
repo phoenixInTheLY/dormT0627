@@ -1,0 +1,218 @@
+{
+  "summary": {
+    "total": 23,
+    "passed": 6,
+    "failed": 17,
+    "passRate": "26.1%",
+    "screenshots": 88
+  },
+  "cases": [
+    {
+      "row": 1,
+      "module": "认证登录",
+      "name": "正常登录_验证成功跳转首页",
+      "priority": "P1",
+      "status": "FAIL",
+      "passedSteps": 5,
+      "totalSteps": 7
+    },
+    {
+      "row": 2,
+      "module": "认证登录",
+      "name": "异常登录_验证错误密码提示",
+      "priority": "P1",
+      "status": "FAIL",
+      "passedSteps": 4,
+      "totalSteps": 7
+    },
+    {
+      "row": 3,
+      "module": "认证登录",
+      "name": "边界验证_会话超时自动登出",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 6,
+      "totalSteps": 9
+    },
+    {
+      "row": 4,
+      "module": "寮管理",
+      "name": "正常寮管理_查看寮列表",
+      "priority": "P1",
+      "status": "PASS",
+      "passedSteps": 4,
+      "totalSteps": 4
+    },
+    {
+      "row": 5,
+      "module": "寮管理",
+      "name": "正常寮管理_新增寮信息",
+      "priority": "P1",
+      "status": "FAIL",
+      "passedSteps": 8,
+      "totalSteps": 13
+    },
+    {
+      "row": 6,
+      "module": "寮管理",
+      "name": "异常寮管理_寮種別变更校验",
+      "priority": "P1",
+      "status": "PASS",
+      "passedSteps": 3,
+      "totalSteps": 3
+    },
+    {
+      "row": 7,
+      "module": "社員管理",
+      "name": "正常社員管理_查看社員列表",
+      "priority": "P1",
+      "status": "PASS",
+      "passedSteps": 4,
+      "totalSteps": 4
+    },
+    {
+      "row": 8,
+      "module": "部屋管理",
+      "name": "正常部屋管理_查看部屋列表",
+      "priority": "P1",
+      "status": "PASS",
+      "passedSteps": 3,
+      "totalSteps": 3
+    },
+    {
+      "row": 9,
+      "module": "部屋管理",
+      "name": "正常部屋管理_新增部屋",
+      "priority": "P1",
+      "status": "FAIL",
+      "passedSteps": 3,
+      "totalSteps": 9
+    },
+    {
+      "row": 10,
+      "module": "入退寮管理",
+      "name": "正常入退寮_入居登记成功",
+      "priority": "P1",
+      "status": "FAIL",
+      "passedSteps": 4,
+      "totalSteps": 9
+    },
+    {
+      "row": 11,
+      "module": "空き室管理",
+      "name": "正常空き室_空室一覧显示",
+      "priority": "P1",
+      "status": "FAIL",
+      "passedSteps": 3,
+      "totalSteps": 4
+    },
+    {
+      "row": 12,
+      "module": "空き室管理",
+      "name": "正常空き室_性別条件筛选空室",
+      "priority": "P1",
+      "status": "PASS",
+      "passedSteps": 3,
+      "totalSteps": 3
+    },
+    {
+      "row": 13,
+      "module": "Excel导入",
+      "name": "正常Excel导入_上传页面访问",
+      "priority": "P1",
+      "status": "PASS",
+      "passedSteps": 3,
+      "totalSteps": 3
+    },
+    {
+      "row": 14,
+      "module": "认证登录",
+      "name": "边界验证_会话超时自动登出",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 4,
+      "totalSteps": 9
+    },
+    {
+      "row": 15,
+      "module": "寮管理",
+      "name": "正常寮管理_编辑寮信息",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 5,
+      "totalSteps": 11
+    },
+    {
+      "row": 16,
+      "module": "寮管理",
+      "name": "异常寮管理_新增寮必填字段校验",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 3,
+      "totalSteps": 6
+    },
+    {
+      "row": 17,
+      "module": "社員管理",
+      "name": "正常社員管理_新增社員",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 3,
+      "totalSteps": 9
+    },
+    {
+      "row": 18,
+      "module": "初回利用日管理",
+      "name": "正常初回利用日_初回利用日一覧",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 2,
+      "totalSteps": 4
+    },
+    {
+      "row": 19,
+      "module": "備品管理",
+      "name": "正常備品_查看備品一覧",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 2,
+      "totalSteps": 3
+    },
+    {
+      "row": 20,
+      "module": "備品管理",
+      "name": "正常備品_新增備品",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 3,
+      "totalSteps": 7
+    },
+    {
+      "row": 21,
+      "module": "操作日志",
+      "name": "正常操作日志_查看操作记录",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 2,
+      "totalSteps": 3
+    },
+    {
+      "row": 22,
+      "module": "寮費管理",
+      "name": "正常寮費_寮費一覧",
+      "priority": "P2",
+      "status": "FAIL",
+      "passedSteps": 2,
+      "totalSteps": 3
+    },
+    {
+      "row": 23,
+      "module": "寮管理",
+      "name": "边界寮管理_寮名称超长输入",
+      "priority": "P4",
+      "status": "FAIL",
+      "passedSteps": 3,
+      "totalSteps": 7
+    }
+  ]
+}
